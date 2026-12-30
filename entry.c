@@ -86,6 +86,31 @@ static void take_out(struct entry *e, int which){
 	e->length--;
 }
 
+static void insert(struct entry *e, const char *text){
+	const int length = strlen(text);
+	if(make_room(e, e->length + length)){
+		memmove(e->text + e->cursor + length, e->text + e->cursor, e->length - e->cursor + 1);
+		memcpy(e->text + e->cursor, text, length);
+		e->cursor += length;
+		e->length += length;
+	}
+}
+
+// Only the first line of it. false: there's nothing to put there
+static bool paste(struct entry *e){
+	char *what = ge_paste();
+	int length = 0;
+	while(what != NULL && what[length] >= ' ' && what[length] <= '~'){
+		length++;
+	}
+	if(length > 0){
+		what[length] = '\0';
+		insert(e, what);
+	}
+	free(what);
+	return length > 0;
+}
+
 static bool entry_key(widget *w, const ge_event *event){
 	struct entry *e = entry_of(w);
 	const char c = event->character;
@@ -101,12 +126,14 @@ static bool entry_key(widget *w, const ge_event *event){
 			changed = true;
 		}
 	}else if(c >= ' ' && c <= '~'){
-		if(make_room(e, e->length + 1)){
-			memmove(e->text + e->cursor + 1, e->text + e->cursor, e->length - e->cursor + 1);
-			e->text[e->cursor++] = c;
-			e->length++;
-			changed = true;
-		}
+		const char one[] = { c, '\0' };
+		insert(e, one);
+		changed = true;
+	}else if((event->modifiers & SESSION_MODIFIER_CTRL) && event->key == KEY_C){
+		ge_copy(e->text, e->length);
+		return true;
+	}else if((event->modifiers & SESSION_MODIFIER_CTRL) && event->key == KEY_V){
+		changed = paste(e);
 	}else if(event->key == KEY_DELETE){
 		if(e->cursor < e->length){
 			take_out(e, e->cursor);

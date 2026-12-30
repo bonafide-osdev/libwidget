@@ -94,6 +94,21 @@ void ge_changed(ge_window *w, int x, int y, int width, int height){
 	}
 }
 
+static char copied[200];
+
+bool ge_copy(const char *text, size_t length){
+	if(length >= sizeof(copied)) return false;
+	memcpy(copied, text, length);
+	copied[length] = '\0';
+	return true;
+}
+
+char *ge_paste(void){
+	char *text = (rand() % 4 != 0) ? strdup(copied) : NULL;
+	if(text != NULL && text[0] != '\0' && rand() % 4 == 0) text[rand() % strlen(text)] = '\n'; // (it's from anywhere)
+	return text;
+}
+
 void ge_show(ge_window *w){
 	struct fake *f = (struct fake *)w;
 	drawn++;
@@ -347,6 +362,11 @@ static bool next_event(ge_event *e){
 			break;
 		case 3: case 4:
 			e->type = GE_KEY;
+			if(one_in(6)){
+				e->key = one_in(2) ? KEY_C : KEY_V;
+				e->modifiers = SESSION_MODIFIER_CTRL;
+				break;
+			}
 			e->character = one_in(4) ? '\n' : one_in(4) ? '\b' : between(' ', '~');
 			e->key = KEY_A;
 			break;
