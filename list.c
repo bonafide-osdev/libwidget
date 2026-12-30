@@ -122,6 +122,10 @@ static bool list_key(widget *w, const ge_event *e){
 		case KEY_HOME: choose(l, 0); return true;
 		case KEY_END: choose(l, l->count - 1); return true;
 	}
+	if((e->modifiers & SESSION_MODIFIER_CTRL) && e->key == KEY_C && l->chosen >= 0){
+		ge_copy(l->text[l->chosen], strlen(l->text[l->chosen]));
+		return true;
+	}
 	if(e->character == '\n'){
 		if(l->chosen >= 0 && !e->again){
 			widget_do(w, l->opened);
